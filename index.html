@@ -1,22 +1,441 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <base href="./">
-    <title>SongSpark - Live Coding Music</title>
-    <style>
-      /* Critical dark theme - always applied */
-      body { margin: 0; background: #0d0d0f; color: #c8c8d0; font-family: 'JetBrains Mono', monospace; min-height: 100vh; }
-      #app { min-height: 100vh; }
-    </style>
-    <link data-trunk rel="rust" data-wasm-opt="z" />
-    <link data-trunk rel="css" href="styles.css" />
-    <link data-trunk rel="copy-dir" href="examples" data-target-path="examples" />
-    <link data-trunk rel="copy-dir" href="samples" data-target-path="samples" />
-    <link data-trunk rel="copy-dir" href="packs" data-target-path="packs" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SongSpark — Live Coding Music Workstation</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body data-theme="dark">
-    <div id="app"></div>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="brand" href="#top" id="brand-home" title="SongSpark 2.1">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13.2 2.4L5.8 12.6h5.3l-1.4 9 8.5-11.2h-5.4l.4-8z" fill="currentColor"/>
+          </svg>
+          <span class="brand-name">songspark</span>
+        </a>
+        <button type="button" class="pill-picker" id="open-compositions-btn" title="Open compositions & syntax (O)">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <span id="current-song-label">Midnight Kanal</span>
+          <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <details class="shortcuts-popover" id="shortcuts-popover">
+          <summary class="top-link" title="Keyboard shortcuts (?)">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M6.5 9.5h1.5M10.5 9.5h1.5M14.5 9.5h3M6.5 13.5h2M10.5 13.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span>SHORTCUTS</span>
+          </summary>
+          <div class="popover-panel" role="dialog" aria-label="Keyboard shortcuts">
+            <div class="popover-title">KEYBOARD SHORTCUTS</div>
+            <dl class="shortcut-list">
+              <div><dt><kbd>Space</kbd></dt><dd>Play / Stop (outside editor)</dd></div>
+              <div><dt><kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Play / Force sync code</dd></div>
+              <div><dt><kbd>O</kbd></dt><dd>Compositions &amp; Syntax</dd></div>
+              <div><dt><kbd>E</kbd></dt><dd>Collapse / Expand code pane</dd></div>
+              <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Timeline / FX Rack / Pads</dd></div>
+              <div><dt><kbd>T</kbd></dt><dd>Toggle metronome click</dd></div>
+              <div><dt><kbd>M</kbd></dt><dd>Mute / Unmute master</dd></div>
+              <div><dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Nudge Intensity ±5%</dd></div>
+              <div><dt><kbd>A</kbd>–<kbd>D</kbd></dt><dd>Recall scene (next bar)</dd></div>
+              <div><dt><kbd>⇧</kbd>+<kbd>A</kbd>–<kbd>D</kbd></dt><dd>Store scene</dd></div>
+              <div><dt><kbd>⇧</kbd>+<kbd>T</kbd></dt><dd>Tap tempo</dd></div>
+              <div><dt><kbd>L</kbd></dt><dd>Copy share link</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>Close modal / popover</dd></div>
+            </dl>
+          </div>
+        </details>
+
+        <button type="button" class="top-link" id="open-info-btn" title="Song info & credits">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>INFO</span>
+        </button>
+
+        <a class="top-link" href="https://github.com/frangedev/SongSpark" target="_blank" rel="noopener noreferrer" title="SongSpark on GitHub">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          <span>GITHUB</span>
+        </a>
+
+        <div class="export-group">
+          <button type="button" class="chip-btn" id="export-wav-btn" title="Render stereo WAV locally">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>WAV</span>
+          </button>
+          <button type="button" class="chip-btn" id="export-midi-btn" title="Export MIDI file">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>MIDI</span>
+          </button>
+          <button type="button" class="chip-btn" id="export-stems-btn" title="Render one WAV per track (.zip)">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+            <span>STEMS</span>
+          </button>
+          <button type="button" class="chip-btn" id="export-json-btn" title="Save .jsong file">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>JSON</span>
+          </button>
+          <button type="button" class="chip-btn chip-accent" id="share-link-btn" title="Copy a shareable #song= link (no server)">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>SHARE</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 4-Tile Studio Grid (2 independent rows so collapsing code never squishes transport) -->
+    <main class="studio" id="studio-grid">
+      <div class="studio-row studio-row-top">
+      <!-- Tile 1: Code Editor (Left Column, Row 1) -->
+      <section class="tile tile-editor" id="editor-tile" aria-label="Live code editor">
+        <div class="tile-header">
+          <div class="tile-header-left">
+            <button type="button" class="icon-key" id="code-toggle-btn" title="Collapse / expand code pane (E)" aria-label="Toggle code pane">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M9 4v16" stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </button>
+            <span class="file-dot" id="dirty-dot" aria-hidden="true"></span>
+            <span class="file-name" id="editor-filename">midnight-kanal.jsong</span>
+          </div>
+          <div class="tile-header-right">
+            <span class="compile-badge is-ok" id="compile-badge">
+              <span class="compile-dot"></span>
+              <span id="compile-text">COMPILES</span>
+            </span>
+            <button type="button" class="icon-key" id="new-song-btn" title="New blank song">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <button type="button" class="icon-key" id="load-song-btn" title="Load .jsong or .json file">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+            <button type="button" class="icon-key" id="undo-btn" title="Undo (⌘/Ctrl+Z)">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="icon-key" id="redo-btn" title="Redo (⌘/Ctrl+Shift+Z)">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <input type="file" id="load-song-input" accept=".jsong,.json,.txt" class="sr-only" />
+          </div>
+        </div>
+
+        <div class="editor-stage" id="editor-stage">
+          <div class="editor-scroll" id="editor-scroll">
+            <div class="editor-gutter" id="editor-gutter" aria-hidden="true"></div>
+            <div class="editor-code-wrap">
+              <pre class="editor-highlight" id="editor-highlight" aria-hidden="true"></pre>
+              <textarea
+                id="code-textarea"
+                class="editor-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                placeholder="// Write tracks & effects, e.g.&#10;kick: @16 bd ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~&#10;lead: @8  A4 C5 E5 G5 .sound(supersaw).lpf(1600).reverb(0.35)"
+              ></textarea>
+            </div>
+          </div>
+          <div class="edge-blur edge-blur-bottom" aria-hidden="true"></div>
+        </div>
+
+        <div class="editor-error-bar hidden" id="editor-error-bar" role="alert"></div>
+
+        <div class="editor-footer">
+          <div class="editor-footer-stats" id="editor-stats">4 tracks · 64 events · hover params to tweak</div>
+          <div class="editor-footer-actions">
+            <button type="button" class="mini-chip" id="add-track-btn" title="Append a new track">+ Track</button>
+            <button type="button" class="mini-chip" id="live-quantize-btn" title="Toggle bar-quantized vs instant live edits">SYNC: BAR</button>
+          </div>
+        </div>
+
+        <!-- Collapsed rail vertical label -->
+        <div class="collapsed-rail-label" aria-hidden="true">CODE</div>
+      </section>
+
+      <!-- Tile 2: Arrangement Timeline / FX Rack / Samples & Pads (Right Column, Row 1) -->
+      <section class="tile tile-deck" id="deck-tile" aria-label="Arrangement, FX rack, and samples">
+        <div class="deck-tabs-bar">
+          <div class="segmented-tabs" role="tablist">
+            <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-tab="timeline">TIMELINE</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-tab="fx">FX RACK</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-tab="samples">SAMPLES &amp; PADS</button>
+          </div>
+          <div class="deck-header-meta" id="deck-header-meta">
+            <span class="meta-hint">Drag gain or click steps to perform live</span>
+          </div>
+        </div>
+
+        <!-- Tab 1: Arrangement Stem Timeline -->
+        <div class="deck-pane is-active" id="pane-timeline" role="tabpanel">
+          <div class="timeline-ruler-row">
+            <div class="timeline-corner">TRACKS</div>
+            <div class="timeline-ruler" id="timeline-ruler"></div>
+          </div>
+          <div class="timeline-body-wrap">
+            <div class="timeline-lanes-scroll">
+              <div class="timeline-lanes-stage">
+                <div class="timeline-lanes" id="timeline-lanes"></div>
+                <div class="timeline-playhead" id="timeline-playhead" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="edge-blur edge-blur-bottom" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Modular DSP FX Rack -->
+        <div class="deck-pane" id="pane-fx" role="tabpanel">
+          <div class="fx-track-strip" id="fx-track-strip"></div>
+          <div class="fx-modules-scroll" id="fx-modules-container"></div>
+        </div>
+
+        <!-- Tab 3: Samples & Velocity Drum Pads -->
+        <div class="deck-pane" id="pane-samples" role="tabpanel">
+          <div class="samples-toolbar">
+            <div class="samples-pack-picker">
+              <span class="micro-label">BANK</span>
+              <select id="pack-select" class="dark-select"></select>
+              <button type="button" class="mini-chip" id="load-jsamp-btn" title="Load .jsamp pack file">.jsamp</button>
+              <button type="button" class="mini-chip" id="upload-wav-btn" title="Upload WAV/MP3/OGG samples">+ Audio</button>
+              <input type="file" id="jsamp-file-input" accept=".jsamp,.json" class="sr-only" />
+              <input type="file" id="wav-file-input" accept="audio/*" multiple class="sr-only" />
+            </div>
+            <div class="samples-url-row">
+              <input type="text" id="pack-url-input" class="dark-input" placeholder="Pack URL (.jsamp)..." />
+              <button type="button" class="mini-chip" id="load-pack-url-btn">Load URL</button>
+            </div>
+          </div>
+          <div class="samples-status-bar" id="samples-status-bar">Built-in studio kit ready · click any pad to audition, + to insert in code</div>
+          <div class="pads-grid" id="pads-grid"></div>
+        </div>
+      </section>
+      </div>
+
+      <div class="studio-row studio-row-bottom">
+      <!-- Tile 3: Tape-Deck Transport & Intensity Console (Left Column, Row 2) -->
+      <section class="tile tile-transport" id="transport-tile" aria-label="Transport and intensity console">
+        <div class="transport-meta-row">
+          <div class="transport-telemetry">
+            <label class="bpm-control" title="Click or type BPM (40–240)">
+              <input type="number" id="bpm-input" class="bpm-number" min="40" max="240" value="112" />
+              <span class="meta-unit">BPM</span>
+            </label>
+            <button type="button" class="mini-chip" id="tap-tempo-btn" title="Tap tempo (Shift+T)">TAP</button>
+            <span class="meta-stat"><strong id="stat-bars">4</strong> <span class="meta-unit">BARS</span></span>
+            <span class="meta-stat"><strong id="stat-tracks">7</strong> <span class="meta-unit">TRACKS</span></span>
+            <span class="meta-stat"><strong id="stat-duration">0:08</strong></span>
+            <span class="pass-dot" id="pass-dot" title="Playback engine status"></span>
+          </div>
+          <div class="transport-quick-toggles">
+            <button type="button" class="mini-chip" id="metro-btn" title="Metronome click (T)">CLICK</button>
+            <button type="button" class="mini-chip" id="mute-master-btn" title="Mute master (M)">MUTE</button>
+          </div>
+        </div>
+
+        <div class="tape-deck-center">
+          <!-- Left SVG Tape Reel -->
+          <svg class="tape-reel" id="reel-left" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="reel-flange" cx="50" cy="50" r="46" />
+            <circle class="reel-pack" id="reel-left-pack" cx="50" cy="50" r="36" />
+            <g class="reel-spokes" id="reel-left-spokes">
+              <circle class="reel-hub" cx="50" cy="50" r="18" />
+              <line x1="50" y1="32" x2="50" y2="10" />
+              <line x1="34.4" y1="59" x2="15.4" y2="70" />
+              <line x1="65.6" y1="59" x2="84.6" y2="70" />
+              <circle class="reel-spindle" cx="50" cy="50" r="6" />
+            </g>
+          </svg>
+
+          <!-- Center Clock + Transport Keys -->
+          <div class="transport-core">
+            <div class="clock-readout" id="clock-readout">
+              <span id="clock-main">0:00</span><span class="clock-frac" id="clock-frac">.00</span>
+            </div>
+            <div class="beat-bar-row">
+              <div class="beat-leds" id="beat-leds" aria-hidden="true">
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+              </div>
+              <span class="bar-counter" id="bar-counter">Bar 01.1</span>
+            </div>
+            <div class="transport-buttons">
+              <button type="button" class="btn-stop" id="stop-btn" title="Stop and rewind">
+                <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="btn-play" id="play-btn" title="Play / Pause (Space)">
+                <svg class="ic ic-sm" id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.2v13.6L19 12 7 5.2z" fill="currentColor"/></svg>
+                <span id="play-label">PLAY</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right SVG Tape Reel -->
+          <svg class="tape-reel" id="reel-right" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="reel-flange" cx="50" cy="50" r="46" />
+            <circle class="reel-pack" id="reel-right-pack" cx="50" cy="50" r="24" />
+            <g class="reel-spokes" id="reel-right-spokes">
+              <circle class="reel-hub" cx="50" cy="50" r="18" />
+              <line x1="50" y1="32" x2="50" y2="10" />
+              <line x1="34.4" y1="59" x2="15.4" y2="70" />
+              <line x1="65.6" y1="59" x2="84.6" y2="70" />
+              <circle class="reel-spindle" cx="50" cy="50" r="6" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Intensity Performance Fader -->
+        <div class="intensity-console">
+          <div class="intensity-header">
+            <span class="micro-label">INTENSITY</span>
+            <div class="scene-slots" id="scene-slots" aria-label="Scene snapshots"></div>
+            <span class="intensity-value"><strong id="intensity-val">75</strong><span class="meta-unit">%</span></span>
+          </div>
+          <div class="intensity-slider-wrap">
+            <input
+              type="range"
+              id="intensity-slider"
+              class="intensity-slider"
+              min="0"
+              max="100"
+              value="75"
+              title="Performance intensity (double-click to reset to 75%)"
+            />
+            <div class="intensity-marks" id="intensity-marks" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tile 4: Isometric 3D Spectrum Visualizer & Stereo Output Meter (Right Column, Row 2) -->
+      <section class="tile tile-viz" id="viz-tile" aria-label="Audio spectrum visualizer">
+        <div class="viz-mode-pills">
+          <button type="button" class="viz-pill is-active" data-viz="ridge">3D RIDGE</button>
+          <button type="button" class="viz-pill" data-viz="scope">SCOPE</button>
+          <button type="button" class="viz-pill" data-viz="bars">SPECTRUM</button>
+        </div>
+        <div class="viz-canvas-wrap" id="viz-canvas-wrap">
+          <canvas id="viz-grid-canvas" class="viz-canvas"></canvas>
+          <canvas id="viz-live-canvas" class="viz-canvas"></canvas>
+        </div>
+        <div class="out-meter" aria-label="Output level meter">
+          <span class="micro-label">OUT</span>
+          <div class="meter-bars">
+            <canvas id="meter-canvas" width="28" height="160"></canvas>
+          </div>
+          <span class="meter-db" id="meter-db">-∞ dB</span>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <!-- Floating Interactive Parameter Hover Widget -->
+    <div class="param-tooltip hidden" id="param-tooltip" role="dialog" aria-label="Parameter inspector">
+      <div class="param-tooltip-head">
+        <span class="param-tooltip-name" id="pt-name">.lpf</span>
+        <span class="param-tooltip-val" id="pt-val">1200 Hz</span>
+      </div>
+      <svg class="param-tooltip-graph" id="pt-graph" viewBox="0 0 180 54"></svg>
+      <input type="range" class="param-tooltip-slider" id="pt-slider" />
+      <div class="param-tooltip-desc" id="pt-desc">Resonant low-pass cutoff</div>
+    </div>
+
+    <!-- Modal: Compositions, Legacy Examples & Syntax Reference -->
+    <dialog class="studio-modal modal-wide" id="compositions-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div class="modal-head-tabs">
+            <span class="micro-label">COMPOSITIONS &amp; SYNTAX</span>
+            <div class="segmented-tabs">
+              <button type="button" class="seg-tab is-active" data-lib="showcase">SHOWCASE</button>
+              <button type="button" class="seg-tab" data-lib="examples">CLASSIC SONGS</button>
+              <button type="button" class="seg-tab" data-lib="presets">PRESETS</button>
+            </div>
+          </div>
+          <button type="button" class="icon-key modal-close" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div class="modal-split">
+          <div class="compositions-list" id="compositions-list"></div>
+          <aside class="syntax-cheatsheet">
+            <div class="micro-label">LIVE SYNTAX REFERENCE <span class="dim-note">(click snippet to insert)</span></div>
+            <div class="syntax-groups" id="syntax-groups"></div>
+          </aside>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Modal: Song Details & Credits -->
+    <dialog class="studio-modal" id="info-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span class="micro-label">SONG DETAILS &amp; CREDITS</span>
+          <button type="button" class="icon-key modal-close" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div class="info-modal-body">
+          <div class="info-form">
+            <label class="field-label">
+              <span>TITLE</span>
+              <input type="text" id="meta-title" class="dark-input" placeholder="Untitled track" />
+            </label>
+            <div class="info-row-2">
+              <label class="field-label">
+                <span>COMPOSER</span>
+                <input type="text" id="meta-composer" class="dark-input" placeholder="Artist name" />
+              </label>
+              <label class="field-label">
+                <span>LINK</span>
+                <input type="url" id="meta-link" class="dark-input" placeholder="https://..." />
+              </label>
+            </div>
+            <label class="field-label">
+              <span>NOTES / DESCRIPTION</span>
+              <textarea id="meta-description" class="dark-input dark-textarea" rows="2" placeholder="Describe the groove, scale, or arrangement..."></textarea>
+            </label>
+          </div>
+          <div class="credits-block">
+            <div class="micro-label">ABOUT SONGSPARK 2.1</div>
+            <p class="credits-text">
+              Open-source browser live-coding music workstation built with Web Audio DSP, multi-track arrangement roll, procedural convolution reverb, tape-deck transport, and 3D ridgeline spectrum analysis.
+            </p>
+            <p class="credits-text dim-note">
+              Visual design &amp; workstation ergonomics inspired by Dominik Scholz's <strong>Walzer</strong>, Strudel, and TidalCycles. 100% compatible with classic SongSpark <code>.jsong</code> and <code>.jsamp</code> formats. MIT License.
+            </p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast Notification -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
 </body>
-</html> 
+</html>
